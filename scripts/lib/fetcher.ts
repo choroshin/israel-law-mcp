@@ -16,7 +16,7 @@
  * - No auth needed (Government Open Data / public mirrors)
  */
 
-import { execSync } from 'child_process';
+import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -111,9 +111,11 @@ export async function fetchPdfAsText(
   await rateLimit();
 
   try {
-    // Download PDF via curl (follows redirects, handles binary)
-    execSync(
-      `curl -sL -o "${pdfPath}" "${url}"`,
+    // Download PDF via curl (follows redirects, handles binary).
+    // Use execFileSync (argv form, no shell) so URL/path are never parsed by a shell.
+    execFileSync(
+      'curl',
+      ['-sL', '-o', pdfPath, url],
       { timeout: 30_000 },
     );
 
@@ -122,9 +124,9 @@ export async function fetchPdfAsText(
       return null;
     }
 
-    // Extract text with pdftotext
+    // Extract text with pdftotext (argv form, no shell).
     try {
-      const text = execSync(`pdftotext "${pdfPath}" -`, {
+      const text = execFileSync('pdftotext', [pdfPath, '-'], {
         timeout: 30_000,
         maxBuffer: 5 * 1024 * 1024,
       }).toString('utf-8');
